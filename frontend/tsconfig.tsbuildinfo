@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/api.ts","./src/main.tsx","./src/components/TopBar.tsx","./src/panel/SpanDrawer.tsx","./src/panel/TraceList.tsx","./src/scene/StarMapScene.tsx"],"version":"5.9.3"}

@@ -1,0 +1,10 @@
+/* 设计令牌 — Cyberpunk UI (neon) / SIGNATURE DNA */
+:root {
+  --bg: #000000;
+  --card: #0C130E;
+  --fg: #E0E0E0;
+  --neon: #00FF41;
+  --alarm: #FF3333;
+  --muted: #7A8F80;
+  --line: #1B2A20;
+}
