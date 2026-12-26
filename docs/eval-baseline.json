@@ -1,0 +1,7 @@
+{
+  "generatedAt": "2026-12-26",
+  "criticalPathEval": { "traces": 200, "hit": 200, "hitRate": 100.0, "slowTraces": 50, "slowHit": 50 },
+  "summaryEvalLlm": { "slowTraces": 10, "hit": 10, "hitRate": 100.0, "degraded": 0, "elapsed": "83.8s" },
+  "summaryEvalHeuristic": { "slowTraces": 10, "hit": 10, "hitRate": 100.0, "degraded": 10 },
+  "note": "critical-path 200 traces seed 42; summary 40 traces seed 7 (10 slow)"
+}
