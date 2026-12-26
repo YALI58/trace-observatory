@@ -1,5 +1,6 @@
 package com.trace.ingest;
 
+import com.trace.agg.SlidingWindowStats;
 import com.trace.sim.Span;
 import com.trace.store.SpanRepository;
 import jakarta.annotation.PreDestroy;
@@ -28,6 +29,7 @@ public class SpanPipeline {
     }
 
     private final SpanRepository repo;
+    private final SlidingWindowStats windowStats;
     private final ArrayBlockingQueue<Span> queue;
     private final int threads;
     private ExecutorService consumers;
@@ -38,14 +40,19 @@ public class SpanPipeline {
     private volatile boolean running = true;
 
     @Autowired
-    public SpanPipeline(SpanRepository repo,
+    public SpanPipeline(SpanRepository repo, SlidingWindowStats windowStats,
                         @Value("${trace.ingest.queue-capacity:20000}") int capacity,
                         @Value("${trace.ingest.threads:2}") int threads) {
-        this(repo, capacity, threads, true);
+        this(repo, windowStats, capacity, threads, true);
     }
 
     public SpanPipeline(SpanRepository repo, int capacity, int threads, boolean autoStart) {
+        this(repo, new SlidingWindowStats(), capacity, threads, autoStart);
+    }
+
+    public SpanPipeline(SpanRepository repo, SlidingWindowStats windowStats, int capacity, int threads, boolean autoStart) {
         this.repo = repo;
+        this.windowStats = windowStats;
         this.queue = new ArrayBlockingQueue<>(capacity);
         this.threads = threads;
         if (autoStart) start();
@@ -75,6 +82,7 @@ public class SpanPipeline {
                     repo.insertBatch(batch);
                     stored.addAndGet(batch.size());
                     batches.incrementAndGet();
+                    for (Span s : batch) windowStats.record(s.service(), s.durationMs());
                     batch.clear();
                 }
             } catch (InterruptedException e) {

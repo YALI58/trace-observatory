@@ -43,6 +43,13 @@ public class SpanRepository {
         return c == null ? 0 : c;
     }
 
+    public List<Span> findAll() {
+        return jdbc.query("SELECT trace_id, span_id, parent_span_id, service, operation, start_ts, duration_ms, status FROM spans ORDER BY trace_id, start_ts",
+                (rs, i) -> new Span(rs.getString("trace_id"), rs.getString("span_id"), rs.getString("parent_span_id"),
+                        rs.getString("service"), rs.getString("operation"), rs.getLong("start_ts"),
+                        rs.getInt("duration_ms"), rs.getString("status")));
+    }
+
     public List<Span> findByTrace(String traceId) {
         return jdbc.query("SELECT trace_id, span_id, parent_span_id, service, operation, start_ts, duration_ms, status FROM spans WHERE trace_id = ? ORDER BY start_ts ASC, duration_ms DESC",
                 (rs, i) -> new Span(rs.getString("trace_id"), rs.getString("span_id"), rs.getString("parent_span_id"),
