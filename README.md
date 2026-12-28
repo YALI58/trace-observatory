@@ -28,7 +28,7 @@ TraceSimulator(8 span/trace, seed 可重放, 每 4 条 1 条慢 trace, 慢因 5 
 | 慢因摘要（无 key 启发式） | 10/10 命中 |
 | 依赖图 | 5 节点 7 边，各 200 次调用 |
 | 服务级 p95/p99 | 与模拟器独立重算完全一致（db p95=22ms p99=817ms） |
-| 摄取吞吐 | **33,898 span/s**（16000 spans / 472ms） |
+| 摄取吞吐 | **62,500 span/s**（16000 spans / 256ms，RabbitMQ 异步路径） |
 
 ## 快速开始
 

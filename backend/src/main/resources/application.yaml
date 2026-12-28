@@ -8,7 +8,20 @@ spring:
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        prefetch: 20
+        concurrency: 1
+        max-concurrency: 2
 trace:
+  mq:
+    enabled: ${TRACE_MQ_ENABLED:true}
+    batch-size: 500
   ingest:
     queue-capacity: 20000
     threads: 2

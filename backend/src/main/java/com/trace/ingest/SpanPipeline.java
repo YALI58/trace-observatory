@@ -1,6 +1,7 @@
 package com.trace.ingest;
 
 import com.trace.agg.SlidingWindowStats;
+import com.trace.mq.MqSpanPublisher;
 import com.trace.sim.Span;
 import com.trace.store.SpanRepository;
 import jakarta.annotation.PreDestroy;
@@ -30,6 +31,7 @@ public class SpanPipeline {
 
     private final SpanRepository repo;
     private final SlidingWindowStats windowStats;
+    private final MqSpanPublisher mqPublisher;
     private final ArrayBlockingQueue<Span> queue;
     private final int threads;
     private ExecutorService consumers;
@@ -37,22 +39,27 @@ public class SpanPipeline {
     private final AtomicLong stored = new AtomicLong();
     private final AtomicLong rejected = new AtomicLong();
     private final AtomicLong batches = new AtomicLong();
+    private final AtomicLong mqPublished = new AtomicLong();
+    private final AtomicLong mqFallback = new AtomicLong();
+    private final AtomicLong consumed = new AtomicLong();
     private volatile boolean running = true;
 
     @Autowired
-    public SpanPipeline(SpanRepository repo, SlidingWindowStats windowStats,
+    public SpanPipeline(SpanRepository repo, SlidingWindowStats windowStats, MqSpanPublisher mqPublisher,
                         @Value("${trace.ingest.queue-capacity:20000}") int capacity,
                         @Value("${trace.ingest.threads:2}") int threads) {
-        this(repo, windowStats, capacity, threads, true);
+        this(repo, windowStats, mqPublisher, capacity, threads, true);
     }
 
     public SpanPipeline(SpanRepository repo, int capacity, int threads, boolean autoStart) {
-        this(repo, new SlidingWindowStats(), capacity, threads, autoStart);
+        this(repo, new SlidingWindowStats(), null, capacity, threads, autoStart);
     }
 
-    public SpanPipeline(SpanRepository repo, SlidingWindowStats windowStats, int capacity, int threads, boolean autoStart) {
+    public SpanPipeline(SpanRepository repo, SlidingWindowStats windowStats, MqSpanPublisher mqPublisher,
+                        int capacity, int threads, boolean autoStart) {
         this.repo = repo;
         this.windowStats = windowStats;
+        this.mqPublisher = mqPublisher;
         this.queue = new ArrayBlockingQueue<>(capacity);
         this.threads = threads;
         if (autoStart) start();
@@ -79,10 +86,7 @@ public class SpanPipeline {
                     queue.drainTo(batch, 499);
                 }
                 if (!batch.isEmpty()) {
-                    repo.insertBatch(batch);
-                    stored.addAndGet(batch.size());
-                    batches.incrementAndGet();
-                    for (Span s : batch) windowStats.record(s.service(), s.durationMs());
+                    handleBatch(batch);
                     batch.clear();
                 }
             } catch (InterruptedException e) {
@@ -95,7 +99,31 @@ public class SpanPipeline {
         }
     }
 
+    /** MQ 消费端 / 本地队列共用：批量落库 + 滑动窗口统计 + 计数 */
+    public void handleBatch(List<Span> batch) {
+        if (batch == null || batch.isEmpty()) return;
+        repo.insertBatch(batch);
+        stored.addAndGet(batch.size());
+        consumed.addAndGet(batch.size());
+        batches.incrementAndGet();
+        for (Span s : batch) windowStats.record(s.service(), s.durationMs());
+    }
+
     public int ingest(List<Span> spans) {
+        // 优先走 RabbitMQ 异步链路；发布失败 → 回退本地有界队列（不丢数据）
+        if (mqPublisher != null && mqPublisher.enabled()) {
+            try {
+                int n = mqPublisher.publish(spans);
+                if (n > 0) {
+                    enqueued.addAndGet(n);
+                    mqPublished.addAndGet(n);
+                    return n;
+                }
+            } catch (Exception e) {
+                mqFallback.incrementAndGet();
+                log.warn("[ingest] MQ 发布失败，回退本地队列: {}", e.getMessage());
+            }
+        }
         int accepted = 0;
         for (Span s : spans) {
             if (queue.offer(s)) {
@@ -118,6 +146,10 @@ public class SpanPipeline {
         m.put("rejected", rejected.get());
         m.put("batches", batches.get());
         m.put("consumers", threads);
+        m.put("mqEnabled", mqPublisher != null && mqPublisher.enabled());
+        m.put("mqPublished", mqPublished.get());
+        m.put("mqFallback", mqFallback.get());
+        m.put("consumed", consumed.get());
         return m;
     }
 

@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:summarytest;DB_CLOSE_DELAY=-1",
         "trace.ingest.queue-capacity=20000",
+        "trace.mq.enabled=false",
         "trace.llm.api-key="
 })
 class SummaryFallbackTest {
