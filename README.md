@@ -58,8 +58,12 @@ bash scripts/loadtest.sh 2000              # 压测 → logs/loadtest.txt
 cd tests/e2e && npm i && npm run test:e2e    # 前端星图识图验收 8/8
 ```
 
-## 安全与治理（PRODUCTION 12 关）
-12 关逐项填表见 [docs/PRODUCTION.md](docs/PRODUCTION.md)。要点：密钥只服务端；有界队列 429 舱壁；输出/摘要 schema 校验；无 key/失败自动降级；`/api/eval/*` 可复现基线。
+## 构建方式
+
+单人 + AI 辅助约 2 天完成（git log 可查）；评测数字来自自建确定性场景集（模拟器 seed 注入真值），证明闭环可复现，不是通用能力声明。
+
+## 验收清单（可复现）
+逐项清单见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。要点：密钥只服务端；有界队列 429 舱壁；输出/摘要 schema 校验；无 key/失败自动降级；`/api/eval/*` 可复现基线。
 
 ## 前端设计
 
