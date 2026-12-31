@@ -6,7 +6,7 @@
 | 关 | 关卡 | 状态 | 证据 / 落点 |
 |---|---|---|---|
 | 1 | 立项与业务价值 | ✅ | persona：查慢请求的后端；kill：关键路径 <100% 停 |
-| 1.5 | 意图层 | ✅ | 菜单已选（C 选题 / React+Tailwind+Three / 旗舰）；BLUEPRINT §8 |
+| 1.5 | 意图层 | ✅ | 菜单已选（C 选题 / React+Tailwind / 旗舰）；BLUEPRINT §8 |
 | 2 | 数据就绪 | ✅ | 确定性 trace 模拟器（seed 重放，真值注入）；无 PII；H2 可删 |
 | 3 | 权限与身份 | ✅ | NIM key 只服务端；traceId/spanId 非自增可枚举 |
 | 4 | 集成与接口 | ✅ | RabbitMQ 异步链路 + 发布失败回退本地有界队列（队列满 429）；LLM 超时/失败 → 启发式降级 |

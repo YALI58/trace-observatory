@@ -6,7 +6,7 @@ import {
 import TopBar from './components/TopBar'
 import TraceList from './panel/TraceList'
 import SpanDrawer from './panel/SpanDrawer'
-import StarMapScene, { type PathInfo } from './scene/StarMapScene'
+import DepGraph, { type PathInfo } from './scene/DepGraph'
 
 function computePath(detail: TraceDetail, cp: CriticalPath): PathInfo {
   const byId = new Map(detail.spans.map((s) => [s.spanId, s]))
@@ -121,10 +121,10 @@ export default function App() {
       />
       {error && <div className="px-4 py-1 text-xs font-mono text-alarm border-b border-line">{error}</div>}
       <main className="relative flex-1 min-h-0">
-        <StarMapScene edges={edges} path={path} highlightService={highlightService} />
+        <DepGraph edges={edges} path={path} highlightService={highlightService} />
         <TraceList traces={traces} selectedId={selectedId} onSelect={selectTrace} />
         <div className="absolute right-3 bottom-3 font-mono text-[10px] text-muted text-right pointer-events-none select-none">
-          <div>节点 = 服务 · 绿光点 = 依赖流 · 选中 trace 亮起关键光路</div>
+          <div>节点 = 服务 · 绿链 = 关键路径 · 选中 trace 亮起路径链</div>
           <div>红段 = 最慢 span（关键路径）· 点 span 行高亮节点</div>
         </div>
       </main>

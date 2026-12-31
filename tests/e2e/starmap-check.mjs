@@ -1,7 +1,7 @@
 /**
- * C-B4 星图前端识图验收：DOM + 几何 + 画布像素（不看截图）
+ * C-B4 前端识图验收：DOM 断言（不看截图）
  * 1. trace-list 有项（含缩略光路 svg）；点第一条 → span-table 行 ≥8 + critical-path-bar 出现
- * 2. 3D canvas 绘制非空（dataURL）+ 关键节点 label data-critical=1 存在（Html 节点）
+ * 2. 2D 依赖图渲染（svg + 边 ≥5 + 关键路径链段 data-path-seg）+ 关键节点 label data-critical=1 存在
  * 3. 点 span 行 → data-selected-service 变化（signature 落点）
  * 4. 1280/390 无横向溢出
  */
@@ -53,15 +53,16 @@ try {
   }));
   drawer.rows >= 8 ? ok(`span 明细 ${drawer.rows} 行`) : bad("span 明细", String(drawer.rows));
   /→.*self \d+ms/.test(drawer.cpBar) ? ok(`关键路径条：${drawer.cpBar.trim().slice(0, 60)}`) : bad("关键路径条", drawer.cpBar.slice(0, 60));
-  drawer.critLabel >= 1 ? ok(`3D 星图关键节点标记（data-critical=1 ×${drawer.critLabel}）`) : bad("关键节点标记", String(drawer.critLabel));
+  drawer.critLabel >= 1 ? ok(`依赖图关键节点标记（data-critical=1 ×${drawer.critLabel}）`) : bad("关键节点标记", String(drawer.critLabel));
 
-  const canvasInfo = await page.evaluate(() => {
-    const c = document.querySelector("canvas");
-    let len = 0;
-    try { len = c.toDataURL("image/png").length; } catch { len = -1; }
-    return { len, w: c.width, h: c.height };
-  });
-  canvasInfo.len > 5000 ? ok(`WebGL 画布绘制（dataURL ${canvasInfo.len} bytes, ${canvasInfo.w}x${canvasInfo.h}）`) : bad("WebGL 画布绘制", String(canvasInfo.len));
+  const graphInfo = await page.evaluate(() => ({
+    svg: !!document.querySelector('[data-testid="dep-graph"] svg'),
+    lines: document.querySelectorAll('[data-testid="dep-graph"] line').length,
+    pathSegs: document.querySelectorAll('[data-testid="dep-graph"] [data-path-seg]').length,
+  }));
+  graphInfo.svg && graphInfo.lines >= 5 && graphInfo.pathSegs >= 1
+    ? ok(`2D 依赖图（${graphInfo.lines} 边 · 关键路径链 ${graphInfo.pathSegs} 段）`)
+    : bad("2D 依赖图", JSON.stringify(graphInfo));
 
   // 点最后一行 span（大概率 critical red row）→ data-selected-service 非空
   const lastSvc = await page.evaluate(() => {
@@ -72,7 +73,7 @@ try {
   });
   await new Promise((r) => setTimeout(r, 200));
   const sel = await page.evaluate(() => document.querySelector('[data-selected-service]')?.getAttribute('data-selected-service'));
-  sel === lastSvc ? ok(`点 span 行 → 3D 选中服务 ${sel}`) : bad("点 span 行 → 选中服务", `${sel} vs ${lastSvc}`);
+  sel === lastSvc ? ok(`点 span 行 → 选中服务 ${sel}`) : bad("点 span 行 → 选中服务", `${sel} vs ${lastSvc}`);
 
   await overflow(page, 1280, 900, "1280px");
   await overflow(page, 390, 844, "390px");
@@ -82,5 +83,5 @@ try {
   await browser.close();
 }
 
-console.log(`\n===== C-B4 星图识图验收: ${passed} passed, ${failed} failed =====`);
+console.log(`\n===== C-B4 前端识图验收: ${passed} passed, ${failed} failed =====`);
 process.exit(failed === 0 ? 0 : 1);

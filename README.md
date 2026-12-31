@@ -3,7 +3,7 @@
 > 「慢请求告警响了，我点开 trace 只看到一串 span 表格，排 10 个服务谁是关键路径全靠肉眼——能不能直接告诉我时间花在哪？」
 
 批量摄取 span → 实时聚合 p50/p95/p99 → 依赖图 → **关键路径（self-time 最大 span）** →
-3D 星图把每条 trace 画成一条穿过服务星座的光路，最慢段红色脉冲；AI 慢因摘要一句话给结论。
+2D 依赖图把选中 trace 的关键路径亮成一条链，最慢段红色；AI 慢因摘要一句话给结论。
 
 ## 架构
 
@@ -16,7 +16,7 @@ TraceSimulator(8 span/trace, seed 可重放, 每 4 条 1 条慢 trace, 慢因 5 
    → 聚合：Percentiles(p50/p95/p99) + SlidingWindowStats(最近1000/服务) + DependencyGraph
    → CriticalPathAnalyzer: self = 自身时长 − 子 span 之和，取最大者
    → SlowCauseSummarizer: LLM 慢因 JSON → 无 key/失败 → 启发式降级
-   → 前端 3D 星图（React + Tailwind + Three r3f + Bloom）
+   → 前端 2D 依赖图（React + Tailwind + SSE）
 ```
 
 ## 实测数据（docs/eval-baseline.json）
@@ -55,7 +55,7 @@ curl localhost:9400/api/eval/summary          # 慢因摘要命中率
 ```bash
 cd backend && mvn test                     # 4 测试类：摄取/队列满 429/确定性/关键路径 100%/统计/窗口/摘要降级
 bash scripts/loadtest.sh 2000              # 压测 → logs/loadtest.txt
-cd tests/e2e && npm i && npm run test:e2e    # 前端星图识图验收 8/8
+cd tests/e2e && npm i && npm run test:e2e    # 前端识图验收 8/8
 ```
 
 ## 构建方式
@@ -68,5 +68,5 @@ cd tests/e2e && npm i && npm run test:e2e    # 前端星图识图验收 8/8
 ## 前端设计
 
 Cyberpunk UI（neon）· bg `#000000` / card `#0C130E` / neon `#00FF41` / alarm `#FF3333` ·
-JetBrains Mono + Noto Sans SC · 全屏 3D 星图 + 左侧 trace 列表 + 底部 38vh 抽屉 ·
-**Signature：关键路径即光路**——3D 光路红段 + trace 列表缩略光路 + 抽屉关键路径条（≥3 落点）
+JetBrains Mono + Noto Sans SC · 全屏 2D 依赖图 + 左侧 trace 列表 + 底部 38vh 抽屉 ·
+**Signature：关键路径即高亮链**——依赖图红段 + trace 列表缩略光路 + 抽屉关键路径条（≥3 落点）
